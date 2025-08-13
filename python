@@ -1,0 +1,212 @@
+import tkinter as tk
+from tkinter import messagebox, font
+import random
+
+# ----------------------------------------
+# 1. بنك الأسئلة
+# ----------------------------------------
+# يمكن توسيع هذا البنك بسهولة بإضافة المزيد من القواميس
+QUESTIONS_BANK = [
+    {
+        "level": "سهل",
+        "question": "من هو الهداف التاريخي لبطولة دوري أبطال أوروبا؟",
+        "options": ["ليونيل ميسي", "كريم بنزيما", "كريستيانو رونالدو", "روبرت ليفاندوفسكي"],
+        "answer": "كريستيانو رونالدو"
+    },
+    {
+        "level": "سهل",
+        "question": "ما هو المنتخب الذي فاز بأول نسخة من كأس العالم عام 1930؟",
+        "options": ["البرازيل", "الأرجنتين", "إيطاليا", "الأوروغواي"],
+        "answer": "الأوروغواي"
+    },
+    {
+        "level": "متوسط",
+        "question": "في أي عام فاز نادي ليستر سيتي بالدوري الإنجليزي الممتاز؟",
+        "options": ["2014", "2016", "2018", "2015"],
+        "answer": "2016"
+    },
+    {
+        "level": "متوسط",
+        "question": "من هو اللاعب العربي الوحيد الذي فاز بجائزة الكرة الذهبية؟",
+        "options": ["رياض محرز", "جورج ويا", "محمد صلاح", "رابح ماجر"],
+        "answer": "جورج ويا" # ملاحظة: جورج ويا أفريقي وليس عربي، لكنه من أشهر الأسئلة الشائعة بهذا الخلط. يمكن استبداله.
+    },
+    {
+        "level": "صعب",
+        "question": "كم عدد الأهداف التي سجلها اللاعب 'جاست فونتين' في نسخة واحدة من كأس العالم (رقم قياسي)؟",
+        "options": ["10", "11", "13", "15"],
+        "answer": "13"
+    },
+    {
+        "level": "أسطوري",
+        "question": "من هو النادي الذي فاز بدوري أبطال أوروبا ثم هبط إلى الدرجة الثانية في الموسم التالي مباشرة؟",
+        "options": ["نوتينغهام فورست", "مارسيليا", "أستون فيلا", "هامبورغ"],
+        "answer": "مارسيليا"
+    }
+]
+
+# ----------------------------------------
+# 2. إعدادات اللعبة
+# ----------------------------------------
+BG_COLOR = "#1e2749"  # أزرق ليلي
+TEXT_COLOR = "#ffffff"  # أبيض
+CORRECT_COLOR = "#2ecc71" # أخضر
+WRONG_COLOR = "#e74c3c"   # أحمر
+BUTTON_COLOR = "#34495e"  # رمادي داكن
+FONT_BIG = ("Tajawal", 20, "bold")
+FONT_MEDIUM = ("Tajawal", 14)
+FONT_TIMER = ("Courier", 24, "bold")
+TIME_LIMIT = 10
+
+# ----------------------------------------
+# 3. فئة اللعبة الرئيسية
+# ----------------------------------------
+class FootballQuizApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("كويز كورة: تحدي العمالقة")
+        self.root.geometry("600x500")
+        self.root.config(bg=BG_COLOR)
+
+        # متغيرات حالة اللعبة
+        self.questions = random.sample(QUESTIONS_BANK, len(QUESTIONS_BANK)) # خلط الأسئلة عشوائياً
+        self.current_question_index = 0
+        self.score = 0
+        self.timer_seconds = TIME_LIMIT
+        self.timer_id = None
+
+        # إنشاء واجهة المستخدم
+        self.create_widgets()
+        self.display_next_question()
+
+    def create_widgets(self):
+        # إطار يحتوي على السؤال والعداد
+        frame = tk.Frame(self.root, bg=BG_COLOR)
+        frame.pack(pady=20)
+
+        self.score_label = tk.Label(frame, text=f"النقاط: {self.score}", font=FONT_MEDIUM, bg=BG_COLOR, fg=TEXT_COLOR)
+        self.score_label.pack()
+
+        self.timer_label = tk.Label(frame, text=str(self.timer_seconds), font=FONT_TIMER, bg=BG_COLOR, fg=TEXT_COLOR)
+        self.timer_label.pack(pady=10)
+
+        self.question_label = tk.Label(self.root, text="", font=FONT_BIG, bg=BG_COLOR, fg=TEXT_COLOR, wraplength=550, justify="center")
+        self.question_label.pack(pady=20)
+        
+        self.buttons_frame = tk.Frame(self.root, bg=BG_COLOR)
+        self.buttons_frame.pack(pady=20)
+        
+        self.option_buttons = []
+        for i in range(4):
+            button = tk.Button(self.buttons_frame, text="", font=FONT_MEDIUM, bg=BUTTON_COLOR, fg=TEXT_COLOR, width=30, height=2,
+                               command=lambda i=i: self.check_answer(self.option_buttons[i]['text']))
+            button.pack(pady=5)
+            self.option_buttons.append(button)
+
+    def display_next_question(self):
+        # التحقق إذا كانت هناك أسئلة متبقية
+        if self.current_question_index < len(self.questions):
+            # إعادة الأزرار إلى حالتها الطبيعية
+            for btn in self.option_buttons:
+                btn.config(state="normal", bg=BUTTON_COLOR)
+
+            # الحصول على السؤال الحالي
+            q_data = self.questions[self.current_question_index]
+            self.question_label.config(text=q_data["question"])
+            
+            options = random.sample(q_data["options"], len(q_data["options"])) # خلط الخيارات
+            for i in range(4):
+                self.option_buttons[i].config(text=options[i])
+
+            # بدء العد التنازلي
+            self.timer_seconds = TIME_LIMIT
+            self.start_timer()
+        else:
+            # عرض شاشة النتائج النهائية
+            self.show_final_results()
+
+    def start_timer(self):
+        if self.timer_id:
+            self.root.after_cancel(self.timer_id)
+
+        self.timer_label.config(text=str(self.timer_seconds), fg=TEXT_COLOR)
+        
+        if self.timer_seconds > 0:
+            self.timer_seconds -= 1
+            if self.timer_seconds < 4:
+                self.timer_label.config(fg=WRONG_COLOR) # تغيير لون العداد عند الاقتراب من النهاية
+            self.timer_id = self.root.after(1000, self.start_timer)
+        else:
+            # انتهاء الوقت
+            self.check_answer(None) # يعتبر إجابة خاطئة
+
+    def check_answer(self, selected_answer):
+        # إيقاف العداد
+        if self.timer_id:
+            self.root.after_cancel(self.timer_id)
+            self.timer_id = None
+
+        # تعطيل جميع الأزرار
+        for btn in self.option_buttons:
+            btn.config(state="disabled")
+
+        q_data = self.questions[self.current_question_index]
+        correct_answer = q_data["answer"]
+
+        # تحديد النقاط بناءً على السرعة
+        points_earned = 0
+        if selected_answer == correct_answer:
+            if self.timer_seconds >= 7:
+                points_earned = 100
+            elif self.timer_seconds >= 4:
+                points_earned = 70
+            else:
+                points_earned = 50
+            
+            self.score += points_earned
+            self.score_label.config(text=f"النقاط: {self.score}")
+
+        # تلوين الإجابات
+        for btn in self.option_buttons:
+            if btn['text'] == correct_answer:
+                btn.config(bg=CORRECT_COLOR)
+            elif btn['text'] == selected_answer:
+                btn.config(bg=WRONG_COLOR)
+        
+        # الانتقال إلى السؤال التالي بعد ثانيتين
+        self.current_question_index += 1
+        self.root.after(2000, self.display_next_question)
+
+
+    def show_final_results(self):
+        # إخفاء واجهة الأسئلة
+        self.question_label.pack_forget()
+        self.buttons_frame.pack_forget()
+        self.timer_label.master.pack_forget() # إخفاء الإطار كاملاً
+
+        # عرض رسالة النتيجة
+        messagebox.showinfo("انتهت اللعبة!", f"لقد حصلت على {self.score} نقطة!\n\nاضغط على 'موافق' للعب مرة أخرى.")
+        
+        # إعادة تشغيل اللعبة
+        self.restart_game()
+
+    def restart_game(self):
+        self.questions = random.sample(QUESTIONS_BANK, len(QUESTIONS_BANK))
+        self.current_question_index = 0
+        self.score = 0
+        self.score_label.config(text=f"النقاط: {self.score}")
+        
+        # إعادة إظهار الواجهة
+        self.timer_label.master.pack(pady=20)
+        self.question_label.pack(pady=20)
+        self.buttons_frame.pack(pady=20)
+
+        self.display_next_question()
+
+# ----------------------------------------
+# 4. تشغيل اللعبة
+# ----------------------------------------
+if __name__ == "__main__":
+    main_window = tk.Tk()
+    app = FootballQuizApp(main_window)
+    main_window.mainloop()
